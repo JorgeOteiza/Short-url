@@ -1,99 +1,144 @@
-# ShortURL - React + Vite URL Shortener
+# ShortURL
 
-## Descripción
+Acortador de enlaces full-stack construido con React, FastAPI y SQLite. Permite convertir una URL extensa en un identificador corto, copiar el resultado y redirigir al destino original.
 
-**ShortURL** es una aplicación moderna y minimalista diseñada para acortar URLs utilizando la API de TinyURL. Construida con **React** y **Vite**, esta aplicación ofrece una experiencia fluida y rápida para usuarios que buscan transformar URLs largas en enlaces cortos y manejables.
-
-La combinación de React y Vite proporciona una configuración ligera con soporte para **Hot Module Replacement (HMR)** y un entorno de desarrollo optimizado.
-
----
+> Proyecto creado como demostración de integración entre una interfaz React y una API REST propia.
 
 ## Características
 
-- **Acortar URLs**: Convierte URLs largas en enlaces cortos y fáciles de compartir.
-- **Validación de URLs**: Verifica que las URLs ingresadas sean válidas antes de procesarlas.
-- **Interfaz Reactiva**: Construida con React, con actualizaciones en tiempo real de los enlaces generados.
-- **Configuración Moderna**: Integración de Vite para desarrollo rápido y eficiente.
-- **Uso de TinyURL API**: Se conecta a la API oficial de TinyURL para procesar las solicitudes.
+- Generación segura de identificadores cortos.
+- Persistencia local con SQLite.
+- Reutilización del mismo enlace corto para URLs ya registradas.
+- Redirecciones HTTP reales.
+- Validación tanto en el cliente como en el servidor.
+- Estados accesibles de carga, error y éxito.
+- Copia del enlace al portapapeles.
+- Diseño responsive y soporte para movimiento reducido.
+- Documentación interactiva de la API en `/docs`.
 
----
+## Arquitectura
 
-## Requisitos Previos
+```text
+Navegador
+   │
+   ├── React + Vite ── POST /api/shorten
+   │                         │
+   │                    FastAPI
+   │                         │
+   │                      SQLite
+   │
+   └── GET /r/{id} ── redirección al destino original
+```
 
-Antes de ejecutar esta aplicación, asegúrate de tener instalados:
+En producción, FastAPI puede servir también la compilación de React, por lo que el proyecto se despliega como un único servicio.
 
-- **Node.js** (versión 14 o superior)
-- **npm** o **yarn**
+El repositorio incluye un `Dockerfile` listo para desplegar ese servicio en cualquier plataforma compatible con contenedores.
 
-Además, necesitarás una clave de API de TinyURL. Puedes obtenerla registrándote en [TinyURL Developer Portal](https://tinyurl.com/app/settings/api).
+## Tecnologías
 
----
+- React 18 y Vite 6
+- FastAPI y Pydantic
+- SQLAlchemy y SQLite
+- CSS moderno sin frameworks de interfaz
+- Node Test Runner y `unittest`
 
 ## Instalación
 
-### 1. **Clonar el Repositorio**:
+### Requisitos
+
+- Node.js 20 o superior
+- Python 3.11 o superior
+
+### 1. Instalar dependencias
 
 ```bash
-git clone https://github.com/tu-usuario/short-url.git
-cd short-url
-2. Instalar Dependencias:
-bash
-Copiar código
-npm install
-3. Configurar Variables de Entorno:
-Crea un archivo .env en la raíz del proyecto con el siguiente contenido:
-
-plaintext
-Copiar código
-VITE_API_URL=https://api.tinyurl.com/create
-VITE_TINYURL_API_KEY=TU_API_KEY
-4. Ejecutar el Servidor de Desarrollo:
-bash
-Copiar código
-npm run dev
-5. Abrir en el Navegador:
-Visita http://localhost:5173.
-
-Uso de la Aplicación
-Ingresa una URL válida en el campo de texto.
-Haz clic en el botón "Acortar URL".
-Si la URL es válida, se generará un enlace corto que se mostrará en la interfaz.
-Haz clic en el enlace generado para acceder al destino.
-Tecnologías Utilizadas
-Frontend
-React: Biblioteca para construir interfaces de usuario.
-Vite: Herramienta moderna de desarrollo para aplicaciones rápidas.
-CSS: Diseño sencillo y adaptable.
-Backend (opcional)
-FastAPI: Endpoint adicional para gestionar las solicitudes de acortamiento.
-SQLite: Base de datos simple para pruebas locales.
-PostgreSQL: Soporte para entornos de producción.
-Comandos Disponibles
-npm run dev: Ejecuta el servidor de desarrollo con Vite.
-npm run build: Genera una versión optimizada para producción.
-npm run preview: Previsualiza la aplicación generada para producción.
-Contribución
-Si deseas contribuir al proyecto:
-
-Haz un fork del repositorio.
-Crea una rama para tus cambios:
-bash
-Copiar código
-git checkout -b feature/nueva-funcionalidad
-Realiza un commit con tus cambios:
-bash
-Copiar código
-git commit -m "Agrega nueva funcionalidad"
-Sube tus cambios a tu repositorio:
-bash
-Copiar código
-git push origin feature/nueva-funcionalidad
-Abre un Pull Request.
-Créditos
-Este proyecto fue desarrollado para explorar y demostrar el uso de React, Vite y la API de TinyURL en un entorno moderno de desarrollo.
-
-Licencia
-Este proyecto está bajo la licencia MIT. Consulta el archivo LICENSE para más detalles.
-
-¡Disfruta usando ShortURL! 🚀
+npm ci
+python -m venv .venv
 ```
+
+Activa el entorno virtual:
+
+```bash
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+
+# macOS / Linux
+source .venv/bin/activate
+```
+
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Desarrollo
+
+En una terminal inicia la API:
+
+```bash
+uvicorn backend.api:app --reload
+```
+
+En otra terminal inicia la interfaz:
+
+```bash
+npm run dev
+```
+
+Abre [http://localhost:5173](http://localhost:5173). Vite enviará las rutas `/api` y `/r` al backend local.
+
+### 3. Producción local
+
+```bash
+npm run build
+uvicorn backend.api:app --host 0.0.0.0 --port 8000
+```
+
+Abre [http://localhost:8000](http://localhost:8000).
+
+## Variables de entorno
+
+El proyecto funciona localmente sin configuración adicional. Consulta `.env.example` para personalizar:
+
+- `DATABASE_URL`: conexión de base de datos.
+- `ALLOWED_ORIGINS`: orígenes permitidos por CORS.
+- `VITE_API_URL`: URL pública de la API si frontend y backend se despliegan por separado.
+
+Nunca incluyas credenciales reales en variables `VITE_*`: su contenido queda expuesto en el navegador.
+
+## Calidad
+
+```bash
+npm run lint
+npm test
+npm run test:backend
+npm run build
+```
+
+## Endpoints
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/api/health` | Comprueba el estado del servicio. |
+| `POST` | `/api/shorten` | Crea o recupera un enlace corto. |
+| `GET` | `/r/{short_id}` | Redirige a la URL original. |
+
+Ejemplo de solicitud:
+
+```json
+{
+  "original_url": "https://example.com/un-enlace-extenso"
+}
+```
+
+## Seguridad
+
+- El proyecto no necesita claves de terceros.
+- Solo acepta URLs HTTP y HTTPS.
+- Los identificadores se generan con aleatoriedad criptográfica.
+- La base de datos y los archivos de entorno se excluyen de Git.
+
+Para un despliegue público con tráfico real todavía conviene añadir rate limiting, observabilidad y una base de datos administrada.
+
+## Licencia
+
+Distribuido bajo la licencia MIT. Consulta [LICENSE](LICENSE).
