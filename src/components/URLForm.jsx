@@ -1,50 +1,61 @@
 import { useState } from "react";
-import { shortenUrl } from "../utils/apiService";
+import { normalizeUrl, validateUrl } from "../utils/url";
 
-function URLForm({ setShortUrl }) {
+function URLForm({ onSubmit, isLoading }) {
   const [inputUrl, setInputUrl] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [validationError, setValidationError] = useState("");
 
-  const handleSubmit = async () => {
-    if (!inputUrl) {
-      alert("Por favor, ingresa una URL válida.");
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    const normalizedUrl = normalizeUrl(inputUrl);
+    const error = validateUrl(normalizedUrl);
+
+    if (error) {
+      setValidationError(error);
       return;
     }
 
-    const urlRegex = /^(ftp|http|https):\/\/[^ "]+$/;
-    if (!urlRegex.test(inputUrl)) {
-      alert("Por favor, ingresa una URL válida con http:// o https://");
-      return;
-    }
+    setValidationError("");
+    onSubmit(normalizedUrl);
+  };
 
-    setLoading(true);
-    try {
-      const shortUrl = await shortenUrl(inputUrl); // Llama al servicio para acortar URL
-      setShortUrl(shortUrl); // Establece la URL corta en el estado del componente padre
-    } catch (error) {
-      console.error("Error acortando la URL:", error.message);
-      alert("Hubo un problema al acortar la URL.");
-    } finally {
-      setLoading(false);
-    }
+  const handleChange = (event) => {
+    setInputUrl(event.target.value);
+    if (validationError) setValidationError("");
   };
 
   return (
-    <div>
-      <label>
+    <form className="url-form" onSubmit={handleSubmit} noValidate>
+      <label htmlFor="long-url">Pega aquí tu enlace largo</label>
+      <div className="input-group">
+        <span className="input-icon" aria-hidden="true">↗</span>
         <input
-          className="inputLabel"
-          placeholder="Ingresa tu URL aquí"
+          id="long-url"
+          name="url"
+          type="url"
+          inputMode="url"
+          autoComplete="url"
+          placeholder="https://ejemplo.com/un-enlace-muy-largo"
           value={inputUrl}
-          onChange={(e) => setInputUrl(e.target.value)}
+          onChange={handleChange}
+          aria-describedby={validationError ? "url-error" : "url-help"}
+          aria-invalid={Boolean(validationError)}
+          disabled={isLoading}
         />
-      </label>
-      <div className="card">
-        <button onClick={handleSubmit} disabled={loading}>
-          {loading ? "Acortando..." : "Acortar URL"}
+        <button type="submit" disabled={isLoading}>
+          {isLoading ? (
+            <><span className="spinner" aria-hidden="true" />Acortando</>
+          ) : (
+            <>Acortar enlace <span aria-hidden="true">→</span></>
+          )}
         </button>
       </div>
-    </div>
+      {validationError ? (
+        <p className="field-error" id="url-error">{validationError}</p>
+      ) : (
+        <p className="field-help" id="url-help">Debe comenzar con http:// o https://</p>
+      )}
+    </form>
   );
 }
 

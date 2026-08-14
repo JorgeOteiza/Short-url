@@ -1,12 +1,14 @@
 {
   "name": "short-url",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
+    "test": "node --test src/**/*.test.js",
+    "test:backend": "python -m unittest backend.test_utils",
     "preview": "vite preview"
   },
   "dependencies": {
