@@ -12,6 +12,16 @@ dist/
 coverage/
 dist-ssr
 *.local
+.env
+.env.*
+!.env.example
+data/
+*.db
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
 
 # Editor directories and files
 .vscode/*
