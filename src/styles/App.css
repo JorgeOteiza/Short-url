@@ -321,6 +321,31 @@ footer p { margin: 0; }
   .standalone-qr-result img { margin: auto; }
 }
 
+@media (max-width: 430px) {
+  .hero { width: calc(100% - 1rem); padding: 1.25rem 0 1rem; }
+  .eyebrow { padding: 0.4rem 0.65rem; font-size: 0.68rem; }
+  .brand-mark { width: 3.5rem; height: 3.5rem; margin: 1rem auto 0.85rem; border-radius: 1rem; }
+  .brand-mark svg { width: 2rem; }
+  h1 { font-size: clamp(2.15rem, 11vw, 2.75rem); line-height: 1.06; }
+  .hero-copy { margin: 0.9rem auto 1.25rem; font-size: 0.94rem; line-height: 1.55; }
+  .shortener-card { padding: 0.8rem; border-radius: 1.1rem; }
+  .tool-tabs { margin-bottom: 1rem; }
+  .tool-tabs button { min-height: 2.65rem; padding: 0.4rem; font-size: 0.82rem; }
+  .url-form label, .qr-generator label { font-size: 0.8rem; }
+  .input-group input { min-height: 3.2rem; padding-left: 2.55rem; font-size: 1rem; }
+  .input-group button { min-width: 0; width: 100%; }
+  .field-help, .field-error { font-size: 0.72rem; line-height: 1.45; }
+  .benefits { margin-top: 1.15rem; font-size: 0.72rem; }
+  .privacy-note { margin-top: 0.75rem; padding: 0 0.5rem; font-size: 0.68rem; }
+  .standalone-qr-result, .qr-panel { scroll-margin: 1rem; padding: 0.9rem; border: 1px solid var(--border); border-radius: 0.9rem; background: rgba(4, 12, 10, 0.5); }
+  .standalone-qr-result img, .qr-panel img { width: min(230px, 100%); height: auto; aspect-ratio: 1; }
+  .standalone-qr-result h2 { font-size: 1.05rem; }
+  .qr-destination { max-width: 100%; font-size: 0.72rem; }
+  .download-link, .secondary-button { width: 100%; min-height: 2.8rem; }
+  .recent-links { padding: 0.9rem; }
+  footer { padding: 0.8rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

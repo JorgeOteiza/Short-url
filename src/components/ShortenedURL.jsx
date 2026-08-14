@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { generateQrDataUrl } from "../utils/qr";
 
 function ShortenedURL({ shortUrl, originalUrl, visitCount = 0, createdAt }) {
@@ -6,6 +6,22 @@ function ShortenedURL({ shortUrl, originalUrl, visitCount = 0, createdAt }) {
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [qrError, setQrError] = useState("");
   const [isQrOpen, setIsQrOpen] = useState(false);
+  const qrPanelRef = useRef(null);
+
+  useEffect(() => {
+    if (!isQrOpen || !qrPanelRef.current) return;
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const frame = window.requestAnimationFrame(() => {
+      qrPanelRef.current?.focus({ preventScroll: true });
+      qrPanelRef.current?.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "center",
+      });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [isQrOpen]);
 
   const copyToClipboard = async () => {
     try {
@@ -75,7 +91,7 @@ function ShortenedURL({ shortUrl, originalUrl, visitCount = 0, createdAt }) {
 
       {qrError && <p className="qr-error" role="alert">{qrError}</p>}
       {isQrOpen && qrDataUrl && (
-        <div className="qr-panel">
+        <div className="qr-panel" ref={qrPanelRef} tabIndex="-1">
           <img src={qrDataUrl} alt="Código QR que abre el enlace corto generado" width="240" height="240" />
           <div>
             <h3>Listo para escanear</h3>

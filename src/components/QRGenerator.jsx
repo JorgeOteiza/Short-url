@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { normalizeUrl, validateUrl } from "../utils/url";
 import { generateQrDataUrl } from "../utils/qr";
 
@@ -8,6 +8,22 @@ function QRGenerator() {
   const [encodedUrl, setEncodedUrl] = useState("");
   const [error, setError] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
+  const resultRef = useRef(null);
+
+  useEffect(() => {
+    if (!qrDataUrl || !resultRef.current) return;
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const frame = window.requestAnimationFrame(() => {
+      resultRef.current?.focus({ preventScroll: true });
+      resultRef.current?.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "center",
+      });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [qrDataUrl]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -67,7 +83,12 @@ function QRGenerator() {
       )}
 
       {qrDataUrl && (
-        <section className="standalone-qr-result" aria-labelledby="standalone-qr-title">
+        <section
+          className="standalone-qr-result"
+          aria-labelledby="standalone-qr-title"
+          ref={resultRef}
+          tabIndex="-1"
+        >
           <img src={qrDataUrl} alt="Código QR generado para el enlace ingresado" width="260" height="260" />
           <div>
             <p className="result-kicker">Código generado</p>
