@@ -1,12 +1,12 @@
 # ShortURL
 
-Herramienta full-stack construida con React, FastAPI y SQLAlchemy para acortar enlaces y generar códigos QR descargables. Utiliza SQLite durante el desarrollo y PostgreSQL en producción.
-
-> Proyecto creado como demostración de integración entre una interfaz React y una API REST propia.
+Aplicación full stack para convertir direcciones extensas en enlaces fáciles de compartir, generar códigos QR descargables y consultar estadísticas de uso. Está construida con React y FastAPI, con SQLite para desarrollo y PostgreSQL en producción.
 
 **Demo:** [short-url-cl.onrender.com](https://short-url-cl.onrender.com)
 
 > El servicio utiliza el plan gratuito de Render. La primera visita después de un periodo de inactividad puede tardar cerca de un minuto mientras la instancia se reactiva.
+
+![Vista principal de ShortURL en escritorio](docs/screenshots/portada-escritorio.png)
 
 ## Características
 
@@ -26,6 +26,43 @@ Herramienta full-stack construida con React, FastAPI y SQLAlchemy para acortar e
 - Historial de los cinco enlaces recientes guardado únicamente en el navegador.
 - Generación y descarga de códigos QR en PNG sin enviar el contenido a terceros.
 - Página 404 amigable para identificadores inexistentes.
+
+## Recorrido visual
+
+### Acortamiento de enlaces
+
+La aplicación genera un enlace persistente, permite copiarlo y muestra sus visitas y fecha de creación.
+
+![Resultado de un enlace acortado en escritorio](docs/screenshots/enlace-acortado-escritorio.png)
+
+### Generación de códigos QR
+
+El QR se crea localmente en el navegador, puede descargarse como PNG y no envía su contenido a servicios externos.
+
+![Código QR generado en escritorio](docs/screenshots/qr-generado-escritorio.png)
+
+### Diseño responsive
+
+La interfaz reorganiza el contenido y conserva los dos flujos completos en tablets y teléfonos.
+
+<table>
+  <tr>
+    <th>iPad Air</th>
+    <th>iPad Air · QR generado</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/qr-ipad-inicial.png" alt="Generador QR en iPad Air" /></td>
+    <td><img src="docs/screenshots/qr-generado-ipad.png" alt="Código QR generado en iPad Air" /></td>
+  </tr>
+  <tr>
+    <th>iPhone 12 Pro</th>
+    <th>iPhone 12 Pro · QR generado</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/inicio-iphone.png" alt="Vista inicial en iPhone 12 Pro" /></td>
+    <td><img src="docs/screenshots/qr-generado-iphone.png" alt="Código QR generado en iPhone 12 Pro" /></td>
+  </tr>
+</table>
 
 ## Arquitectura
 
@@ -127,12 +164,16 @@ npm run build
 
 ## Endpoints
 
+La API dispone de documentación interactiva en [short-url-cl.onrender.com/docs](https://short-url-cl.onrender.com/docs).
+
 | Método | Ruta | Descripción |
 | --- | --- | --- |
 | `GET` | `/api/health` | Comprueba el estado del servicio. |
 | `POST` | `/api/shorten` | Crea o recupera un enlace corto. |
 | `GET` | `/api/links/{short_id}/stats` | Consulta visitas y fecha de creación. |
 | `GET` | `/r/{short_id}` | Redirige a la URL original. |
+
+![Endpoints principales en Swagger UI](docs/screenshots/documentacion-api.png)
 
 Ejemplo de solicitud:
 
