@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { normalizeUrl, validateUrl } from "../utils/url";
 import { generateQrDataUrl } from "../utils/qr";
+import QRCodePreview from "./QRCodePreview";
 
 function QRGenerator() {
   const [inputUrl, setInputUrl] = useState("");
@@ -89,14 +90,11 @@ function QRGenerator() {
           ref={resultRef}
           tabIndex="-1"
         >
-          <img src={qrDataUrl} alt="Código QR generado para el enlace ingresado" width="260" height="260" />
+          <QRCodePreview value={encodedUrl} filename="short-url-qr.png" />
           <div>
             <p className="result-kicker">Código generado</p>
             <h2 id="standalone-qr-title">Tu QR está listo</h2>
             <p className="qr-destination" title={encodedUrl}>{encodedUrl}</p>
-            <a className="download-link" href={qrDataUrl} download="short-url-qr.png">
-              Descargar PNG
-            </a>
           </div>
         </section>
       )}

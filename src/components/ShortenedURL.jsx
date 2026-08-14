@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { generateQrDataUrl } from "../utils/qr";
+import QRCodePreview from "./QRCodePreview";
 
 function ShortenedURL({ shortUrl, originalUrl, visitCount = 0, createdAt }) {
   const [copyStatus, setCopyStatus] = useState("idle");
@@ -92,13 +93,13 @@ function ShortenedURL({ shortUrl, originalUrl, visitCount = 0, createdAt }) {
       {qrError && <p className="qr-error" role="alert">{qrError}</p>}
       {isQrOpen && qrDataUrl && (
         <div className="qr-panel" ref={qrPanelRef} tabIndex="-1">
-          <img src={qrDataUrl} alt="Código QR que abre el enlace corto generado" width="240" height="240" />
+          <QRCodePreview
+            value={shortUrl}
+            filename={`short-url-${shortUrl.split("/").pop()}.png`}
+          />
           <div>
             <h3>Listo para escanear</h3>
             <p>El QR contiene únicamente tu enlace corto y se generó en este navegador.</p>
-            <a className="download-link" href={qrDataUrl} download={`short-url-${shortUrl.split("/").pop()}.png`}>
-              Descargar PNG
-            </a>
           </div>
         </div>
       )}
