@@ -1,6 +1,8 @@
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from backend.observability import RateLimiter
+from backend.observability import RateLimiter, get_client_key
 
 
 class RateLimiterTests(unittest.TestCase):
@@ -25,3 +27,21 @@ class RateLimiterTests(unittest.TestCase):
         limiter.check("client-a", now=0)
 
         self.assertEqual(limiter.check("client-b", now=1), (True, 0))
+
+
+class ClientKeyTests(unittest.TestCase):
+    def test_uses_cloudflare_address_on_render(self):
+        request = SimpleNamespace(
+            headers={"CF-Connecting-IP": "203.0.113.42"},
+            client=SimpleNamespace(host="render-proxy"),
+        )
+        with patch.dict("os.environ", {"RENDER": "true"}):
+            self.assertEqual(get_client_key(request), "203.0.113.42")
+
+    def test_does_not_trust_forwarded_address_locally(self):
+        request = SimpleNamespace(
+            headers={"CF-Connecting-IP": "203.0.113.42"},
+            client=SimpleNamespace(host="127.0.0.1"),
+        )
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertEqual(get_client_key(request), "127.0.0.1")

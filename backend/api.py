@@ -1,25 +1,29 @@
 import os
+import ipaddress
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, HttpUrl
-from sqlalchemy import text
+from pydantic import BaseModel, HttpUrl, field_validator
+from sqlalchemy import text, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .database import Base, engine, get_db
+from .database import ensure_schema, get_db
 from .models import URL
-from .observability import RateLimiter, configure_logging
+from .observability import RateLimiter, configure_logging, get_client_key
 from .utils import generate_short_id
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DIST_DIRECTORY = PROJECT_ROOT / "dist"
-Base.metadata.create_all(bind=engine)
+ensure_schema()
 logger = configure_logging()
 rate_limiter = RateLimiter(
     requests=int(os.getenv("RATE_LIMIT_REQUESTS", "20")),
@@ -50,7 +54,7 @@ async def production_controls(request: Request, call_next):
     started_at = time.perf_counter()
 
     if request.method == "POST" and request.url.path == "/api/shorten":
-        client = request.client.host if request.client else "unknown"
+        client = get_client_key(request)
         allowed, retry_after = rate_limiter.check(client)
         if not allowed:
             response = JSONResponse(
@@ -69,6 +73,12 @@ async def production_controls(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'"
+    )
+    if request.url.path.startswith(("/api/", "/r/")):
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
     logger.info(
         "request_completed",
         extra={
@@ -85,10 +95,39 @@ async def production_controls(request: Request, call_next):
 class URLRequest(BaseModel):
     original_url: HttpUrl
 
+    @field_validator("original_url")
+    @classmethod
+    def reject_unsafe_destinations(cls, value):
+        parsed = urlsplit(str(value))
+        if parsed.username or parsed.password:
+            raise ValueError("La URL no puede incluir credenciales.")
+
+        hostname = (parsed.hostname or "").lower().rstrip(".")
+        if hostname == "localhost" or hostname.endswith(".localhost"):
+            raise ValueError("La URL debe apuntar a un sitio público.")
+
+        try:
+            address = ipaddress.ip_address(hostname)
+        except ValueError:
+            return value
+
+        if not address.is_global:
+            raise ValueError("La URL debe apuntar a una dirección IP pública.")
+        return value
+
 
 class URLResponse(BaseModel):
     short_url: str
     original_url: str
+    short_id: str
+    visit_count: int
+    created_at: datetime
+
+
+class URLStatsResponse(BaseModel):
+    short_id: str
+    visit_count: int
+    created_at: datetime
 
 
 @app.get("/api/health")
@@ -104,7 +143,13 @@ def shorten_url(payload: URLRequest, request: Request, db: Session = Depends(get
 
     if existing_url:
         short_url = request.url_for("redirect_url", short_id=existing_url.short_id)
-        return URLResponse(short_url=str(short_url), original_url=original_url)
+        return URLResponse(
+            short_url=str(short_url),
+            original_url=original_url,
+            short_id=existing_url.short_id,
+            visit_count=existing_url.visit_count,
+            created_at=existing_url.created_at,
+        )
 
     for _ in range(5):
         short_id = generate_short_id()
@@ -115,11 +160,43 @@ def shorten_url(payload: URLRequest, request: Request, db: Session = Depends(get
 
     new_url = URL(original_url=original_url, short_id=short_id)
     db.add(new_url)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        existing_url = db.query(URL).filter(URL.original_url == original_url).first()
+        if not existing_url:
+            raise HTTPException(status_code=503, detail="No fue posible guardar el enlace.")
+        short_url = request.url_for("redirect_url", short_id=existing_url.short_id)
+        return URLResponse(
+            short_url=str(short_url),
+            original_url=original_url,
+            short_id=existing_url.short_id,
+            visit_count=existing_url.visit_count,
+            created_at=existing_url.created_at,
+        )
     db.refresh(new_url)
 
     short_url = request.url_for("redirect_url", short_id=new_url.short_id)
-    return URLResponse(short_url=str(short_url), original_url=original_url)
+    return URLResponse(
+        short_url=str(short_url),
+        original_url=original_url,
+        short_id=new_url.short_id,
+        visit_count=new_url.visit_count,
+        created_at=new_url.created_at,
+    )
+
+
+@app.get("/api/links/{short_id}/stats", response_model=URLStatsResponse)
+def link_stats(short_id: str, db: Session = Depends(get_db)):
+    url_entry = db.query(URL).filter(URL.short_id == short_id).first()
+    if not url_entry:
+        raise HTTPException(status_code=404, detail="El enlace solicitado no existe.")
+    return URLStatsResponse(
+        short_id=url_entry.short_id,
+        visit_count=url_entry.visit_count,
+        created_at=url_entry.created_at,
+    )
 
 
 @app.get("/r/{short_id}", name="redirect_url")
@@ -127,6 +204,12 @@ def redirect_url(short_id: str, db: Session = Depends(get_db)):
     url_entry = db.query(URL).filter(URL.short_id == short_id).first()
     if not url_entry:
         raise HTTPException(status_code=404, detail="El enlace solicitado no existe.")
+    db.execute(
+        update(URL)
+        .where(URL.id == url_entry.id)
+        .values(visit_count=URL.visit_count + 1)
+    )
+    db.commit()
     return RedirectResponse(url=url_entry.original_url, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
 
 

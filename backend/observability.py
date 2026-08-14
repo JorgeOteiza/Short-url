@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import threading
 import time
 from collections import defaultdict, deque
@@ -52,3 +53,13 @@ class RateLimiter:
 
             hits.append(current_time)
             return True, 0
+
+
+def get_client_key(request):
+    """Use Render's Cloudflare address only in the trusted production environment."""
+    if os.getenv("RENDER") == "true":
+        cloudflare_ip = request.headers.get("CF-Connecting-IP", "").strip()
+        if cloudflare_ip:
+            return cloudflare_ip[:64]
+
+    return request.client.host if request.client else "unknown"
