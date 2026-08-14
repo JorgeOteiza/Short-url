@@ -200,9 +200,13 @@ def link_stats(short_id: str, db: Session = Depends(get_db)):
 
 
 @app.get("/r/{short_id}", name="redirect_url")
-def redirect_url(short_id: str, db: Session = Depends(get_db)):
+def redirect_url(short_id: str, request: Request, db: Session = Depends(get_db)):
     url_entry = db.query(URL).filter(URL.short_id == short_id).first()
     if not url_entry:
+        if "text/html" in request.headers.get("accept", ""):
+            index_file = DIST_DIRECTORY / "index.html"
+            if index_file.exists():
+                return FileResponse(index_file, status_code=404)
         raise HTTPException(status_code=404, detail="El enlace solicitado no existe.")
     db.execute(
         update(URL)

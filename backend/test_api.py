@@ -71,6 +71,21 @@ class ApiTests(unittest.TestCase):
                 )
                 self.assertEqual(response.status_code, 422)
 
+    def test_missing_link_serves_friendly_page_for_browsers(self):
+        response = self.client.get(
+            "/r/does-not-exist",
+            headers={"Accept": "text/html"},
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertIn('<div id="root"></div>', response.text)
+
+        api_response = self.client.get(
+            "/r/does-not-exist",
+            headers={"Accept": "application/json"},
+        )
+        self.assertEqual(api_response.status_code, 404)
+        self.assertEqual(api_response.json()["detail"], "El enlace solicitado no existe.")
+
 
 if __name__ == "__main__":
     unittest.main()

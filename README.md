@@ -1,6 +1,6 @@
 # ShortURL
 
-Acortador de enlaces full-stack construido con React, FastAPI y SQLAlchemy. Permite convertir una URL extensa en un identificador corto, copiar el resultado y redirigir al destino original. Utiliza SQLite durante el desarrollo y PostgreSQL en producción.
+Herramienta full-stack construida con React, FastAPI y SQLAlchemy para acortar enlaces y generar códigos QR descargables. Utiliza SQLite durante el desarrollo y PostgreSQL en producción.
 
 > Proyecto creado como demostración de integración entre una interfaz React y una API REST propia.
 
@@ -24,6 +24,8 @@ Acortador de enlaces full-stack construido con React, FastAPI y SQLAlchemy. Perm
 - Health check que verifica también la conexión con la base de datos.
 - Conteo de visitas y fecha de creación para cada enlace.
 - Historial de los cinco enlaces recientes guardado únicamente en el navegador.
+- Generación y descarga de códigos QR en PNG sin enviar el contenido a terceros.
+- Página 404 amigable para identificadores inexistentes.
 
 ## Arquitectura
 

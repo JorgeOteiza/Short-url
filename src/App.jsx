@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import URLForm from "./components/URLForm";
 import ShortenedURL from "./components/ShortenedURL";
 import RecentLinks from "./components/RecentLinks";
+import QRGenerator from "./components/QRGenerator";
 import { shortenUrl } from "./utils/apiService";
 import { addRecentLink, HISTORY_KEY, parseRecentLinks } from "./utils/history";
 import "./styles/App.css";
@@ -16,13 +17,29 @@ function LinkIcon() {
   );
 }
 
+function NotFoundPage() {
+  return (
+    <main className="page-shell not-found-shell">
+      <section className="not-found-card" aria-labelledby="not-found-title">
+        <div className="brand-mark"><LinkIcon /></div>
+        <p className="section-kicker">Error 404</p>
+        <h1 id="not-found-title">Este enlace no existe.</h1>
+        <p>Puede haber expirado, estar incompleto o contener un identificador incorrecto.</p>
+        <a className="primary-link" href="/">Crear un enlace nuevo</a>
+      </section>
+    </main>
+  );
+}
+
 function App() {
+  const isMissingShortLink = window.location.pathname.startsWith("/r/");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [recentLinks, setRecentLinks] = useState(() =>
     parseRecentLinks(window.localStorage.getItem(HISTORY_KEY)),
   );
+  const [activeTool, setActiveTool] = useState("shorten");
 
   useEffect(() => {
     window.localStorage.setItem(HISTORY_KEY, JSON.stringify(recentLinks));
@@ -44,6 +61,8 @@ function App() {
     }
   };
 
+  if (isMissingShortLink) return <NotFoundPage />;
+
   return (
     <main className="page-shell">
       <section className="hero" aria-labelledby="page-title">
@@ -60,25 +79,56 @@ function App() {
         </h1>
 
         <p className="hero-copy">
-          Convierte direcciones largas en enlaces simples, limpios y fáciles de
-          compartir en cuestión de segundos.
+          Convierte direcciones largas en enlaces simples o crea un código QR
+          listo para descargar y compartir.
         </p>
 
         <div className="shortener-card">
-          <URLForm onSubmit={handleShorten} isLoading={isLoading} />
-          <div className="feedback" aria-live="polite">
-            {error && <p className="error-message">{error}</p>}
-            {result && <ShortenedURL {...result} />}
+          <div className="tool-tabs" role="tablist" aria-label="Herramientas disponibles">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTool === "shorten"}
+              onClick={() => setActiveTool("shorten")}
+            >
+              Acortar enlace
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTool === "qr"}
+              onClick={() => setActiveTool("qr")}
+            >
+              Generar QR
+            </button>
+          </div>
+
+          <div role="tabpanel">
+            {activeTool === "shorten" ? (
+              <>
+                <URLForm onSubmit={handleShorten} isLoading={isLoading} />
+                <div className="feedback" aria-live="polite">
+                  {error && <p className="error-message">{error}</p>}
+                  {result && <ShortenedURL {...result} />}
+                </div>
+              </>
+            ) : (
+              <QRGenerator />
+            )}
           </div>
         </div>
 
         <ul className="benefits" aria-label="Características principales">
           <li>Sin cuentas</li>
           <li>Redirección instantánea</li>
-          <li>Interfaz accesible</li>
+          <li>QR descargable</li>
         </ul>
 
         <RecentLinks links={recentLinks} onClear={() => setRecentLinks([])} />
+
+        <p className="privacy-note">
+          Tus enlaces recientes se guardan solo en este navegador. No usamos cuentas ni rastreadores publicitarios.
+        </p>
       </section>
 
       <footer><p>Construido con React, FastAPI y PostgreSQL.</p></footer>
