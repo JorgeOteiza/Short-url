@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "test": "node --test src/**/*.test.js",
-    "test:backend": "python -m unittest backend.test_utils",
+    "test:backend": "python -m unittest discover backend -p \"test_*.py\"",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -1,21 +1,30 @@
 import os
+import time
+import uuid
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, HttpUrl
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from .database import Base, engine, get_db
 from .models import URL
+from .observability import RateLimiter, configure_logging
 from .utils import generate_short_id
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DIST_DIRECTORY = PROJECT_ROOT / "dist"
 Base.metadata.create_all(bind=engine)
+logger = configure_logging()
+rate_limiter = RateLimiter(
+    requests=int(os.getenv("RATE_LIMIT_REQUESTS", "20")),
+    window_seconds=int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60")),
+)
 
 app = FastAPI(
     title="ShortURL API",
@@ -35,6 +44,44 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def production_controls(request: Request, call_next):
+    request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))[:64]
+    started_at = time.perf_counter()
+
+    if request.method == "POST" and request.url.path == "/api/shorten":
+        client = request.client.host if request.client else "unknown"
+        allowed, retry_after = rate_limiter.check(client)
+        if not allowed:
+            response = JSONResponse(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                content={"detail": "Demasiadas solicitudes. Inténtalo nuevamente en unos segundos."},
+                headers={"Retry-After": str(retry_after)},
+            )
+        else:
+            response = await call_next(request)
+    else:
+        response = await call_next(request)
+
+    duration_ms = round((time.perf_counter() - started_at) * 1000, 2)
+    response.headers["X-Request-ID"] = request_id
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    logger.info(
+        "request_completed",
+        extra={
+            "request_id": request_id,
+            "method": request.method,
+            "path": request.url.path,
+            "status": response.status_code,
+            "duration_ms": duration_ms,
+        },
+    )
+    return response
+
+
 class URLRequest(BaseModel):
     original_url: HttpUrl
 
@@ -45,8 +92,9 @@ class URLResponse(BaseModel):
 
 
 @app.get("/api/health")
-def health_check():
-    return {"status": "ok"}
+def health_check(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"status": "ok", "database": "connected"}
 
 
 @app.post("/api/shorten", response_model=URLResponse, status_code=status.HTTP_201_CREATED)
