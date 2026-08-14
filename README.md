@@ -15,6 +15,9 @@ Acortador de enlaces full-stack construido con React, FastAPI y SQLite. Permite 
 - Copia del enlace al portapapeles.
 - Diseño responsive y soporte para movimiento reducido.
 - Documentación interactiva de la API en `/docs`.
+- Límite configurable de solicitudes para proteger la creación de enlaces.
+- Logs estructurados con identificadores de solicitud y tiempos de respuesta.
+- Health check que verifica también la conexión con la base de datos.
 
 ## Arquitectura
 
@@ -136,8 +139,51 @@ Ejemplo de solicitud:
 - Solo acepta URLs HTTP y HTTPS.
 - Los identificadores se generan con aleatoriedad criptográfica.
 - La base de datos y los archivos de entorno se excluyen de Git.
+- Las respuestas incluyen cabeceras defensivas y un identificador de solicitud.
+- `POST /api/shorten` está protegido por un límite configurable por cliente.
 
-Para un despliegue público con tráfico real todavía conviene añadir rate limiting, observabilidad y una base de datos administrada.
+El límite incluido funciona por proceso y es suficiente para la instancia única de esta demo. Para escalar horizontalmente sería necesario compartir el contador mediante Redis u otro almacén externo.
+
+## Despliegue en Render
+
+El archivo `render.yaml` define un Web Service Docker con health check y un disco persistente de 1 GB para SQLite.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/JorgeOteiza/Short-url)
+
+Al crear el Blueprint, revisa antes de confirmar:
+
+- Plan `Starter` para el servicio web.
+- Disco `short-url-data` montado en `/var/data`.
+- `DATABASE_URL=sqlite:////var/data/shorturl.db`.
+- Health check `/api/health`.
+
+Los discos persistentes de Render requieren un servicio de pago. Si prefieres una opción sin disco, migra la persistencia a PostgreSQL antes de desplegar; no publiques SQLite sobre un sistema de archivos efímero.
+
+Render ejecutará automáticamente un nuevo despliegue cuando las comprobaciones de CI de `main` terminen correctamente.
+
+## Operación
+
+Cada solicitud genera una línea JSON en los logs del servicio con:
+
+- ID de solicitud.
+- Método y ruta.
+- Estado HTTP.
+- Duración en milisegundos.
+
+Para comprobar la aplicación desde un monitor externo utiliza:
+
+```text
+GET https://tu-dominio/api/health
+```
+
+La respuesta saludable es:
+
+```json
+{
+  "status": "ok",
+  "database": "connected"
+}
+```
 
 ## Licencia
 

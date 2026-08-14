@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: short-url-jorge
+    runtime: docker
+    plan: starter
+    region: oregon
+    autoDeployTrigger: checksPass
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////var/data/shorturl.db
+      - key: RATE_LIMIT_REQUESTS
+        value: "20"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+    disk:
+      name: short-url-data
+      mountPath: /var/data
+      sizeGB: 1
