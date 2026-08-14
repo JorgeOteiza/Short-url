@@ -66,69 +66,73 @@ function App() {
   return (
     <main className="page-shell">
       <section className="hero" aria-labelledby="page-title">
-        <div className="eyebrow">
-          <span className="status-dot" aria-hidden="true" />
-          Sin cuentas ni pasos extra
-        </div>
-
-        <div className="brand-mark"><LinkIcon /></div>
-
-        <h1 id="page-title">
-          Enlaces más cortos.
-          <span>Ideas que llegan más lejos.</span>
-        </h1>
-
-        <p className="hero-copy">
-          Convierte direcciones largas en enlaces simples o crea un código QR
-          listo para descargar y compartir.
-        </p>
-
-        <div className="shortener-card">
-          <div className="tool-tabs" role="tablist" aria-label="Herramientas disponibles">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTool === "shorten"}
-              onClick={() => setActiveTool("shorten")}
-            >
-              Acortar enlace
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTool === "qr"}
-              onClick={() => setActiveTool("qr")}
-            >
-              Generar QR
-            </button>
+        <div className="hero-intro">
+          <div className="eyebrow">
+            <span className="status-dot" aria-hidden="true" />
+            Sin cuentas ni pasos extra
           </div>
 
-          <div role="tabpanel">
-            {activeTool === "shorten" ? (
-              <>
-                <URLForm onSubmit={handleShorten} isLoading={isLoading} />
-                <div className="feedback" aria-live="polite">
-                  {error && <p className="error-message">{error}</p>}
-                  {result && <ShortenedURL {...result} />}
-                </div>
-              </>
-            ) : (
-              <QRGenerator />
-            )}
-          </div>
+          <div className="brand-mark"><LinkIcon /></div>
+
+          <h1 id="page-title">
+            Enlaces más cortos.
+            <span>Ideas que llegan más lejos.</span>
+          </h1>
+
+          <p className="hero-copy">
+            Convierte direcciones largas en enlaces simples o crea un código QR
+            listo para descargar y compartir.
+          </p>
+
+          <ul className="benefits" aria-label="Características principales">
+            <li>Sin cuentas</li>
+            <li>Redirección instantánea</li>
+            <li>QR descargable</li>
+          </ul>
         </div>
 
-        <ul className="benefits" aria-label="Características principales">
-          <li>Sin cuentas</li>
-          <li>Redirección instantánea</li>
-          <li>QR descargable</li>
-        </ul>
+        <div className="tool-column">
+          <div className="shortener-card">
+            <div className="tool-tabs" role="tablist" aria-label="Herramientas disponibles">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTool === "shorten"}
+                onClick={() => setActiveTool("shorten")}
+              >
+                Acortar enlace
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTool === "qr"}
+                onClick={() => setActiveTool("qr")}
+              >
+                Generar QR
+              </button>
+            </div>
+
+            <div role="tabpanel">
+              {activeTool === "shorten" ? (
+                <>
+                  <URLForm onSubmit={handleShorten} isLoading={isLoading} />
+                  <div className="feedback" aria-live="polite">
+                    {error && <p className="error-message">{error}</p>}
+                    {result && <ShortenedURL {...result} />}
+                  </div>
+                </>
+              ) : (
+                <QRGenerator />
+              )}
+            </div>
+          </div>
+
+          <p className="privacy-note">
+            Tus enlaces recientes se guardan solo en este navegador. No usamos cuentas ni rastreadores publicitarios.
+          </p>
+        </div>
 
         <RecentLinks links={recentLinks} onClear={() => setRecentLinks([])} />
-
-        <p className="privacy-note">
-          Tus enlaces recientes se guardan solo en este navegador. No usamos cuentas ni rastreadores publicitarios.
-        </p>
       </section>
 
       <footer><p>Construido con React, FastAPI y PostgreSQL.</p></footer>
