@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import URLForm from "./components/URLForm";
 import ShortenedURL from "./components/ShortenedURL";
+import RecentLinks from "./components/RecentLinks";
 import { shortenUrl } from "./utils/apiService";
+import { addRecentLink, HISTORY_KEY, parseRecentLinks } from "./utils/history";
 import "./styles/App.css";
 
 function LinkIcon() {
@@ -18,6 +20,13 @@ function App() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [recentLinks, setRecentLinks] = useState(() =>
+    parseRecentLinks(window.localStorage.getItem(HISTORY_KEY)),
+  );
+
+  useEffect(() => {
+    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(recentLinks));
+  }, [recentLinks]);
 
   const handleShorten = async (url) => {
     setError("");
@@ -25,8 +34,9 @@ function App() {
     setIsLoading(true);
 
     try {
-      const shortUrl = await shortenUrl(url);
-      setResult({ originalUrl: url, shortUrl });
+      const createdLink = await shortenUrl(url);
+      setResult(createdLink);
+      setRecentLinks((current) => addRecentLink(current, createdLink));
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -67,9 +77,11 @@ function App() {
           <li>Redirección instantánea</li>
           <li>Interfaz accesible</li>
         </ul>
+
+        <RecentLinks links={recentLinks} onClear={() => setRecentLinks([])} />
       </section>
 
-      <footer><p>Construido con React, FastAPI y SQLite.</p></footer>
+      <footer><p>Construido con React, FastAPI y PostgreSQL.</p></footer>
     </main>
   );
 }

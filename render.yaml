@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: short-url-jorge
+    name: short-url-cl
     runtime: docker
     plan: free
     region: oregon

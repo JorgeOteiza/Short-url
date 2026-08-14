@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function ShortenedURL({ shortUrl, originalUrl }) {
+function ShortenedURL({ shortUrl, originalUrl, visitCount = 0, createdAt }) {
   const [copied, setCopied] = useState(false);
 
   const copyToClipboard = async () => {
@@ -33,6 +33,14 @@ function ShortenedURL({ shortUrl, originalUrl }) {
       <p className="original-url" title={originalUrl}>
         Destino: <span>{originalUrl}</span>
       </p>
+      <div className="result-meta" aria-label="Información del enlace">
+        <span>{visitCount} visitas</span>
+        {createdAt && (
+          <span>
+            Creado {new Intl.DateTimeFormat("es-CL", { dateStyle: "medium" }).format(new Date(createdAt))}
+          </span>
+        )}
+      </div>
     </section>
   );
 }

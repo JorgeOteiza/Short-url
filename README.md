@@ -4,7 +4,7 @@ Acortador de enlaces full-stack construido con React, FastAPI y SQLAlchemy. Perm
 
 > Proyecto creado como demostración de integración entre una interfaz React y una API REST propia.
 
-**Demo:** [short-url-jorge.onrender.com](https://short-url-jorge.onrender.com)
+**Demo:** [short-url-cl.onrender.com](https://short-url-cl.onrender.com)
 
 > El servicio utiliza el plan gratuito de Render. La primera visita después de un periodo de inactividad puede tardar cerca de un minuto mientras la instancia se reactiva.
 
@@ -22,6 +22,8 @@ Acortador de enlaces full-stack construido con React, FastAPI y SQLAlchemy. Perm
 - Límite configurable de solicitudes para proteger la creación de enlaces.
 - Logs estructurados con identificadores de solicitud y tiempos de respuesta.
 - Health check que verifica también la conexión con la base de datos.
+- Conteo de visitas y fecha de creación para cada enlace.
+- Historial de los cinco enlaces recientes guardado únicamente en el navegador.
 
 ## Arquitectura
 
@@ -127,6 +129,7 @@ npm run build
 | --- | --- | --- |
 | `GET` | `/api/health` | Comprueba el estado del servicio. |
 | `POST` | `/api/shorten` | Crea o recupera un enlace corto. |
+| `GET` | `/api/links/{short_id}/stats` | Consulta visitas y fecha de creación. |
 | `GET` | `/r/{short_id}` | Redirige a la URL original. |
 
 Ejemplo de solicitud:
@@ -145,12 +148,15 @@ Ejemplo de solicitud:
 - La base de datos y los archivos de entorno se excluyen de Git.
 - Las respuestas incluyen cabeceras defensivas y un identificador de solicitud.
 - `POST /api/shorten` está protegido por un límite configurable por cliente.
+- En producción, el límite identifica al cliente mediante la cabecera verificada de Cloudflare proporcionada por Render.
+- Se rechazan destinos locales, direcciones IP privadas y URLs que incluyan credenciales.
+- Las rutas de API y redirección indican a los buscadores que no deben indexarlas.
 
 El límite incluido funciona por proceso y es suficiente para la instancia única de esta demo. Para escalar horizontalmente sería necesario compartir el contador mediante Redis u otro almacén externo.
 
 ## Despliegue gratuito con Render y Neon
 
-La aplicación está publicada en [Render](https://short-url-jorge.onrender.com) mediante un Web Service Docker gratuito con health check. La persistencia de producción utiliza una base PostgreSQL gratuita de Neon para evitar depender del sistema de archivos temporal de Render. El archivo `render.yaml` permite reproducir esa infraestructura.
+La aplicación está publicada en [Render](https://short-url-cl.onrender.com) mediante un Web Service Docker gratuito con health check. La persistencia de producción utiliza una base PostgreSQL gratuita de Neon para evitar depender del sistema de archivos temporal de Render. El archivo `render.yaml` permite reproducir esa infraestructura.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/JorgeOteiza/Short-url)
 
@@ -178,7 +184,7 @@ Cada solicitud genera una línea JSON en los logs del servicio con:
 Para comprobar la aplicación desde un monitor externo utiliza:
 
 ```text
-GET https://tu-dominio/api/health
+GET https://short-url-cl.onrender.com/api/health
 ```
 
 La respuesta saludable es:

@@ -14,7 +14,18 @@ export const shortenUrl = async (inputUrl) => {
   }
 
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.detail || "No pudimos acortar este enlace.");
+  if (!response.ok) {
+    const detail = Array.isArray(data.detail)
+      ? data.detail.map((item) => item.msg).filter(Boolean).join(" ")
+      : data.detail;
+    throw new Error(detail || "No pudimos acortar este enlace.");
+  }
 
-  return new URL(data.short_url, window.location.origin).href;
+  return {
+    shortUrl: new URL(data.short_url, window.location.origin).href,
+    originalUrl: data.original_url,
+    shortId: data.short_id,
+    visitCount: data.visit_count,
+    createdAt: data.created_at,
+  };
 };
