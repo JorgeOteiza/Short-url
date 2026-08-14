@@ -170,7 +170,7 @@ Antes de crear el Blueprint:
 
 No guardes la cadena de conexión en Git ni en un archivo `VITE_*`. Render la solicita como secreto durante la creación inicial del Blueprint.
 
-Render ejecutará automáticamente un nuevo despliegue cuando las comprobaciones de CI de `main` terminen correctamente. En el plan gratuito, el servicio puede suspenderse después de un periodo sin tráfico y tardar cerca de un minuto en responder a la primera visita.
+Si el servicio se crea desde una cuenta de GitHub conectada a Render, puede ejecutar automáticamente un nuevo despliegue cuando las comprobaciones de CI de `main` terminen correctamente. Los servicios creados desde una URL pública requieren un despliegue manual o un deploy hook. En el plan gratuito, el servicio puede suspenderse después de un periodo sin tráfico y tardar cerca de un minuto en responder a la primera visita.
 
 ## Operación
 
