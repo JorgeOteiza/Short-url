@@ -11,9 +11,15 @@ function QRCodePreview({ value, filename }) {
     if (!canvas) return undefined;
 
     setError("");
-    drawQrToCanvas(canvas, value, 420).catch(() => {
-      if (active) setError("No pudimos mostrar el código QR.");
-    });
+    drawQrToCanvas(canvas, value, 420)
+      .then(() => {
+        if (!active) return;
+        canvas.style.removeProperty("width");
+        canvas.style.removeProperty("height");
+      })
+      .catch(() => {
+        if (active) setError("No pudimos mostrar el código QR.");
+      });
 
     return () => {
       active = false;
