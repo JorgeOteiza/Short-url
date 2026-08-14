@@ -1,13 +1,13 @@
 # ShortURL
 
-Acortador de enlaces full-stack construido con React, FastAPI y SQLite. Permite convertir una URL extensa en un identificador corto, copiar el resultado y redirigir al destino original.
+Acortador de enlaces full-stack construido con React, FastAPI y SQLAlchemy. Permite convertir una URL extensa en un identificador corto, copiar el resultado y redirigir al destino original. Utiliza SQLite durante el desarrollo y PostgreSQL en producción.
 
 > Proyecto creado como demostración de integración entre una interfaz React y una API REST propia.
 
 ## Características
 
 - Generación segura de identificadores cortos.
-- Persistencia local con SQLite.
+- Persistencia con SQLite en desarrollo y PostgreSQL en producción.
 - Reutilización del mismo enlace corto para URLs ya registradas.
 - Redirecciones HTTP reales.
 - Validación tanto en el cliente como en el servidor.
@@ -28,7 +28,7 @@ Navegador
    │                         │
    │                    FastAPI
    │                         │
-   │                      SQLite
+   │               SQLite / PostgreSQL
    │
    └── GET /r/{id} ── redirección al destino original
 ```
@@ -41,7 +41,7 @@ El repositorio incluye un `Dockerfile` listo para desplegar ese servicio en cual
 
 - React 18 y Vite 6
 - FastAPI y Pydantic
-- SQLAlchemy y SQLite
+- SQLAlchemy, SQLite y PostgreSQL
 - CSS moderno sin frameworks de interfaz
 - Node Test Runner y `unittest`
 
@@ -144,22 +144,23 @@ Ejemplo de solicitud:
 
 El límite incluido funciona por proceso y es suficiente para la instancia única de esta demo. Para escalar horizontalmente sería necesario compartir el contador mediante Redis u otro almacén externo.
 
-## Despliegue en Render
+## Despliegue gratuito con Render y Neon
 
-El archivo `render.yaml` define un Web Service Docker con health check y un disco persistente de 1 GB para SQLite.
+El archivo `render.yaml` define un Web Service Docker gratuito con health check. La persistencia de producción utiliza una base PostgreSQL gratuita de Neon para evitar depender del sistema de archivos temporal de Render.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/JorgeOteiza/Short-url)
 
-Al crear el Blueprint, revisa antes de confirmar:
+Antes de crear el Blueprint:
 
-- Plan `Starter` para el servicio web.
-- Disco `short-url-data` montado en `/var/data`.
-- `DATABASE_URL=sqlite:////var/data/shorturl.db`.
-- Health check `/api/health`.
+1. Crea un proyecto gratuito en Neon.
+2. Copia su cadena de conexión y cambia el prefijo `postgresql://` por `postgresql+psycopg://`.
+3. Crea el Blueprint de Render mediante el botón anterior.
+4. Cuando Render solicite `DATABASE_URL`, pega la cadena modificada.
+5. Comprueba que el servicio use el plan `Free` y el health check `/api/health`.
 
-Los discos persistentes de Render requieren un servicio de pago. Si prefieres una opción sin disco, migra la persistencia a PostgreSQL antes de desplegar; no publiques SQLite sobre un sistema de archivos efímero.
+No guardes la cadena de conexión en Git ni en un archivo `VITE_*`. Render la solicita como secreto durante la creación inicial del Blueprint.
 
-Render ejecutará automáticamente un nuevo despliegue cuando las comprobaciones de CI de `main` terminen correctamente.
+Render ejecutará automáticamente un nuevo despliegue cuando las comprobaciones de CI de `main` terminen correctamente. En el plan gratuito, el servicio puede suspenderse después de un periodo sin tráfico y tardar cerca de un minuto en responder a la primera visita.
 
 ## Operación
 
