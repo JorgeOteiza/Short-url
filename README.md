@@ -4,6 +4,10 @@ Acortador de enlaces full-stack construido con React, FastAPI y SQLAlchemy. Perm
 
 > Proyecto creado como demostración de integración entre una interfaz React y una API REST propia.
 
+**Demo:** [short-url-jorge.onrender.com](https://short-url-jorge.onrender.com)
+
+> El servicio utiliza el plan gratuito de Render. La primera visita después de un periodo de inactividad puede tardar cerca de un minuto mientras la instancia se reactiva.
+
 ## Características
 
 - Generación segura de identificadores cortos.
@@ -146,7 +150,7 @@ El límite incluido funciona por proceso y es suficiente para la instancia únic
 
 ## Despliegue gratuito con Render y Neon
 
-El archivo `render.yaml` define un Web Service Docker gratuito con health check. La persistencia de producción utiliza una base PostgreSQL gratuita de Neon para evitar depender del sistema de archivos temporal de Render.
+La aplicación está publicada en [Render](https://short-url-jorge.onrender.com) mediante un Web Service Docker gratuito con health check. La persistencia de producción utiliza una base PostgreSQL gratuita de Neon para evitar depender del sistema de archivos temporal de Render. El archivo `render.yaml` permite reproducir esa infraestructura.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/JorgeOteiza/Short-url)
 
