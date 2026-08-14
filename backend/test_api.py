@@ -58,6 +58,16 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(stats.status_code, 200)
         self.assertEqual(stats.json()["visit_count"], 1)
 
+    def test_docs_allow_only_the_assets_required_by_swagger(self):
+        response = self.client.get("/docs")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Swagger UI", response.text)
+        policy = response.headers["content-security-policy"]
+        self.assertIn("script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net", policy)
+        self.assertIn("style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net", policy)
+        self.assertIn("img-src 'self' data: https://fastapi.tiangolo.com", policy)
+
     def test_rejects_local_and_credentialed_destinations(self):
         for unsafe_url in (
             "http://localhost/private",
