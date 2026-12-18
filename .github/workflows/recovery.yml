@@ -1,0 +1,66 @@
+name: Short URL recovery
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: short-url-recovery
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HEALTH_URL: https://short-url-cl.onrender.com/api/health
+      DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+    steps:
+      - name: Check availability and recover a failed wake-up
+        shell: bash
+        run: |
+          check_health() {
+            local status
+            status=$(curl --silent --show-error --max-time 90 \
+              --dump-header headers.txt --output health.json \
+              --write-out '%{http_code}' "$HEALTH_URL") || return 1
+            echo "Health HTTP $status"
+            if [[ "$status" == 200 ]] && jq -e \
+              '.status == "ok" and .database == "connected"' health.json > /dev/null; then
+              return 0
+            fi
+            if [[ "$status" == 503 ]] && grep -qi '^x-render-routing: hibernate-wake-error' headers.txt; then
+              return 2
+            fi
+            return 1
+          }
+
+          first_result=0
+          check_health || first_result=$?
+          if [[ "$first_result" == 0 ]]; then exit 0; fi
+
+          # Allow a normal cold start to finish before deciding to redeploy.
+          sleep 75
+          second_result=0
+          check_health || second_result=$?
+          if [[ "$second_result" == 0 ]]; then exit 0; fi
+          if [[ "$first_result" != 2 || "$second_result" != 2 ]]; then
+            echo 'Health check failed without a confirmed persistent Render wake-up error.' >&2
+            exit 1
+          fi
+
+          echo 'Persistent Render wake-up error; requesting recovery deployment.'
+          test -n "$DEPLOY_HOOK_URL"
+          curl --fail --silent --show-error --max-time 30 \
+            --request POST "$DEPLOY_HOOK_URL" --output /dev/null
+
+          for delay in 30 30 30 30; do
+            sleep "$delay"
+            if check_health; then exit 0; fi
+          done
+          echo 'Service did not recover after deployment.' >&2
+          exit 1
