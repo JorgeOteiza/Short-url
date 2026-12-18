@@ -239,7 +239,7 @@ La respuesta saludable es:
 }
 ```
 
-El workflow `Short URL recovery` de GitHub Actions comprueba este endpoint cada dos horas. Si detecta dos respuestas `503` con la cabecera `x-render-routing: hibernate-wake-error`, separadas por 75 segundos, solicita un nuevo despliegue mediante el secreto `RENDER_DEPLOY_HOOK_URL` y verifica la recuperación. También se puede ejecutar manualmente desde Actions.
+El workflow `Short URL recovery` de GitHub Actions comprueba este endpoint cada hora. Si detecta dos respuestas `503` con la cabecera `x-render-routing: hibernate-wake-error`, separadas por 75 segundos, solicita un nuevo despliegue mediante el secreto `RENDER_DEPLOY_HOOK_URL` y verifica la recuperación. También se puede ejecutar manualmente desde Actions.
 
 Este mecanismo permite la hibernación normal y limita el consumo de horas gratuitas compartidas con otros servicios. GitHub puede retrasar o desactivar ejecuciones programadas en repositorios públicos sin actividad durante 60 días. El plan gratuito de Render sigue sujeto a interrupciones y límites de uso.
 
